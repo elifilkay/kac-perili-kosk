@@ -638,12 +638,12 @@ function addObstacle(type, lane, z, zid) {
   world.add(m);
   const col = CUE[type];
   if (col) {
-    const bm = new THREE.MeshBasicMaterial({ color: col }), fz = o.depth / 2 + .03;
+    const bm = new THREE.MeshBasicMaterial({ color: col, fog: false }), fz = o.depth / 2 + .03;
     if (type === 'wall') { m.add(mk(G.box, bm, 0, .06, fz, 1.8, .08, .06)); for (const sd of [-1, 1]) m.add(mk(G.box, bm, sd * .9, 1.3, fz, .07, 2.6, .06)); }
     else if (type === 'high') m.add(mk(G.box, bm, 0, 1.42, .32, 1.95, .09, .09));
     else if (type === 'low' || type === 'hands') m.add(mk(G.box, bm, 0, type === 'hands' ? .1 : .72, fz, 1.85, .07, .07));
     else if (type === 'pit' || type === 'mud') m.add(mk(G.box, bm, 0, .08, fz, 1.9, .05, .05));
-    if (!['pend', 'claw', 'curse', 'stal'].includes(type)) { const fl = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.8), new THREE.MeshBasicMaterial({ map: T.glow, color: col, transparent: true, opacity: .5, blending: THREE.AdditiveBlending, depthWrite: false })); fl.rotation.x = -Math.PI / 2; fl.position.set(0, .04, fz + 1); m.add(fl); }
+    if (!['pend', 'claw', 'curse', 'stal'].includes(type)) { const fl = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.8), new THREE.MeshBasicMaterial({ map: T.glow, color: col, transparent: true, opacity: .6, fog: false, blending: THREE.AdditiveBlending, depthWrite: false })); fl.rotation.x = -Math.PI / 2; fl.position.set(0, .04, fz + 1); m.add(fl); }
     m.traverse(q => { if (q.isMesh && !q.material.isMeshBasicMaterial) q.castShadow = true; });
   }
   if ((type === 'wall' || type === 'low') && Math.random() < .55) { const fz2 = o.depth / 2 + .05, ey = type === 'wall' ? 1.9 : .5; o.eyes = []; for (const sd of [-1, 1]) { const e = sprite(type === 'low' ? 0xffe040 : 0xff1a1a, .42, 1); e.material.fog = false; e.position.set(sd * .14 + (type === 'wall' ? -.25 : 0), ey, fz2); e.visible = false; m.add(e); o.eyes.push(e); } }
@@ -998,11 +998,11 @@ function update(dt) {
   if (elig && li >= 4) { run.surgeT -= dt; if (run.surgeT <= 0 && run.surge <= 0) { run.surge = 7; A.roar(); shakeT = .4; banner('KARA SİS YÜKSELİYOR!', '7 saniye dikkat: tökezlersen uzun süre tehlikede kalırsın!', 2.2); } }
   if (run.surge > 0) { run.surge -= dt; run.chaseGap = Math.min(run.chaseGap, 1.7); if (Math.random() < dt * 1.5) A.whisper(); if (run.surge <= 0) { run.surgeT = rand(28, 46) - Math.min(li, 60) * .12; run.score += 200 * mult(); A.power(); banner('ATLATTIN!', 'Kara Sis geri çekildi · +200', 1.6); } }
   if (elig && li >= 10 && run.surge <= 0 && !(lvc && run.dist > lvc.len - 50)) { run.ambT -= dt; if (run.ambT <= 0) { run.ambT = Math.max(8, rand(16, 28) - li * .1); const sd = pick([-1, 1]), go = addObstacle('ghost', sd < 0 ? 0 : 2, P.z - 30, zidNow); go.mode = 'hunter'; go.drift = null; go.hs = 4.2 + li * .015; go.x = sd * 6.5; go.m.position.x = go.x; ghostAggro(go); banner(sd < 0 ? 'SOLDAN HAYALET!' : 'SAĞDAN HAYALET!', 'Seni kovalıyor: son anda şerit değiştir!', 1.6); } }
-  if (elig && li >= 3) { run.scareT -= dt; if (run.scareT <= 0 && run.surge <= 0) { run.scareT = rand(40, 75); jumpScare(); } }
-  if (elig && li >= 8) { run.blackT -= dt; if (run.blackT <= 0 && run.blackout <= 0) { run.blackT = rand(30, 55); run.blackout = 4; A.noise(.3, 2000, 'bandpass', .3, 0, 3); banner('IŞIKLAR SÖNDÜ!', 'Engellerin üstündeki işaretlere güven!', 1.6); } }
+  if (elig && li >= 3) { run.scareT -= dt; if (run.scareT <= 0 && run.surge <= 0 && !obs.some(o => o.alive && P.z - o.z > 0 && P.z - o.z < 30)) { run.scareT = rand(40, 75); jumpScare(); } }
+  if (elig && li >= 8) { run.blackT -= dt; if (run.blackT <= 0 && run.blackout <= 0) { run.blackT = rand(30, 55); run.blackout = 3; A.noise(.3, 2000, 'bandpass', .3, 0, 3); banner('IŞIKLAR SÖNDÜ!', 'Engellerin üstündeki işaretlere güven!', 1.6); } }
   if (run.blackout > 0) run.blackout -= dt;
   run.hbT -= dt; if ((run.surge > 0 || P.stumble > 0 || run.chaseGap < 3) && run.hbT <= 0) { A.heart(run.surge > 0 ? 1 : .7); run.hbT = run.surge > 0 ? .42 : .6; }
-  const dk = (lvc && lvc.dark) || run.blackout > 0; scene.fog.near = lerp(scene.fog.near, dk ? 3 : 10, dt * 2); scene.fog.far = lerp(scene.fog.far, dk ? 22 : 70, dt * 2);
+  const dk = (lvc && lvc.dark) || run.blackout > 0; scene.fog.near = lerp(scene.fog.near, dk ? 8 : 10, dt * 2); scene.fog.far = lerp(scene.fog.far, dk ? 42 : 70, dt * 2);
   if (lvc && lvc.goal === 'keys' && !run.keyWarn && run.dist > lvc.len - 90 && run.keys < lvc.keysN) { run.keyWarn = true; banner('ANAHTARLAR EKSİK!', `${run.keys}/${lvc.keysN} anahtarın var, kapı açılmayacak!`, 2.6); }
   // spawn world
   while (segZ > P.z - 140) { buildSegment(segZ); segZ -= SEG; }
@@ -1016,7 +1016,7 @@ function update(dt) {
   // obstacles
   const ph = P.slide > 0 ? .75 : 1.65;
   for (const o of obs) {
-    if (o.ic) { const ah = P.z - o.z; o.ic.visible = o.alive && ah > 3 && ah < 38; o.ic.position.y = o.icY + Math.sin(run.time * 5) * .08; }
+    if (o.ic) { const ah = P.z - o.z; o.ic.visible = o.alive && ah > 3 && ah < 50; o.ic.position.y = o.icY + Math.sin(run.time * 5) * .08; }
     if (!o.alive) continue;
     if (o.type === 'ghost') {
       const ah = P.z - o.z, u = o.m.userData;
@@ -1090,7 +1090,7 @@ function update(dt) {
   const zi = zoneFor(run.dist);
   if (zi !== run.zone) { if (run.zone !== -1 || !run.tut) { if (run.zone !== -1) { A.bell(); banner(ZONES[zi].name, ZONES[zi].story); run.score += 200 * mult(); } } run.zone = zi; }
   const fc = new THREE.Color(ZONES[zi].fog); scene.fog.color.lerp(fc, dt * 1.5); scene.background.copy(scene.fog.color);
-  hemi.intensity = lerp(hemi.intensity, run.blackout > 0 ? .08 : (run.lv && run.lv.dark) ? .28 : ZONES[zi].indoor ? .55 : .75, dt);
+  hemi.intensity = lerp(hemi.intensity, run.blackout > 0 ? .3 : (run.lv && run.lv.dark) ? .45 : ZONES[zi].indoor ? .55 : .75, dt);
   // events
   run.lightT -= dt; if (run.lightT <= 0 && !ZONES[zi].indoor) { run.lightT = rand(12, 22); flashT = .35; setTimeout(() => A.thunder(), 350); }
   if (Math.random() < dt * .05) A.whisper();
@@ -1157,7 +1157,7 @@ function hud() {
   if (run.mode === 'story') { $('#progT').textContent = `${lvName(run.lvIdx)} · ÇIKIŞA ${Math.max(0, Math.ceil(run.lv.len - run.dist))} m`; $('#progI').style.width = clamp(run.dist / run.lv.len, 0, 1) * 100 + '%'; }
   else { const nz = ZONES[(zoneAt(run.dist) + 1) % ZONES.length]; $('#progT').textContent = `Sıradaki bölge: ${nz.name}`; $('#progI').style.width = (run.dist % ZONE_LEN) / ZONE_LEN * 100 + '%'; }
   $('#red').style.opacity = (P.stumble > 0 || run.surge > 0) ? .55 + Math.sin(run.time * (run.surge > 0 ? 14 : 10)) * .2 : 0;
-  $('#flash').style.opacity = flashT > 0 ? flashT * 1.4 : 0;
+  $('#flash').style.opacity = flashT > 0 ? Math.min(.3, flashT * .8) : 0;
 }
 function drawJump(c, w, h, t) {
   c.fillStyle = '#000'; c.fillRect(0, 0, w, h);
@@ -1198,7 +1198,7 @@ function frame(now) {
   let dt = Math.min(.033, (now - last) / 1000); last = now; if (slowT > 0 && state === 'play') { slowT -= dt; dt *= .35; }
   if (state === 'play') { update(dt); if (state === 'play') { hud(); A.music(dt, run.speed + (run.surge > 0 ? 20 : 0)); } }
   else if (state === 'title' && run) run.time += dt;
-  shakeT = Math.max(0, shakeT - dt); flashT = Math.max(0, flashT - dt); $('#flash').style.opacity = flashT > 0 ? flashT * 1.4 : 0;
+  shakeT = Math.max(0, shakeT - dt); flashT = Math.max(0, flashT - dt); $('#flash').style.opacity = flashT > 0 ? Math.min(.3, flashT * .8) : 0;
   if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $('#banner').style.opacity = 0; }
   if (P) { sync(dt); renderer.render(scene, camera); }
   requestAnimationFrame(frame);
